@@ -1,146 +1,62 @@
 # CampusTriage — Software Requirements Specification
 
-Version 1.0 · 24 November 2026 · Solo Software Engineering submission, 25 November 2026
+Version 2.0 · 30 November 2026 · Gemini-only implementation
 
-## 1. Purpose and scope
+## 1. Scope and actors
 
-CampusTriage captures campus maintenance reports in students' own words and presents an explainable pending queue to an admin. The core problem is that arrival order alone does not identify a later report describing a possible safety concern. The prototype combines structured AI extraction with deterministic prioritisation and human review. It does not establish an actual hazard or promise an emergency response.
+Students submit genuine maintenance complaints directly without an account. Authenticated admins inspect evidence, priority and real statistics, retry failed/historical analyses and resolve complaints. Google Gemini is the sole AI integration for local development and remote hosting. The same code runs without a laptop-hosted service. No deployment, purchase, billing upgrade, push or merge is authorized by this implementation task.
 
-Implemented scope: two React screens; Express JSON API; SQLite storage; server-side OpenAI adapter; explicit mock demo; email-entry student sessions; complaint resolution; deterministic ranking; error and manual-review behaviour; local verification and fictional simulations. Live OpenAI usage is not yet verified because credentials and model are missing. There is no claim of measured reduction in response time or improved real-world accuracy.
+## 2. Requirements and acceptance evidence
 
-## 2. Actors and use cases
-
-| Actor | Implemented use cases |
-| --- | --- |
-| Student | Enter a college email to sign in; submit description/location, see saved confirmation or error, and log out |
-| Admin | Load ranked pending complaints, inspect original text and analysis/evidence/source/review status, read rank reason, resolve a ticket and refresh the queue |
-| Analyzer adapter | Extract category, concise summary, possible safety concern, quoted evidence and review flag; reject/timeout on failure |
-| Developer/presenter | Run explicit mock simulation, seed fictional data, run fixed-clock FIFO comparison and acceptance checks |
-
-Student complaint submission requires a signed session established by entering a valid `@iiitl.ac.in` address. This version does not verify email ownership and sends no email; anyone who knows a student's college email can sign in as them. Login attempts are limited to 10 per IP per minute. The admin screen and resolution routes remain unauthenticated and are for local demonstration only.
-
-## 3. Functional requirements and acceptance mapping
-
-| ID | Requirement | Implemented acceptance evidence |
+| ID | Requirement | Verification |
 | --- | --- | --- |
-| FR-01 | Accept a nonblank description up to 5000 characters and location up to 200; reject invalid input | `api.test.js`: input validation, invalid JSON and body size tests |
-| FR-02 | Preserve original strings, UTC creation timestamp, pending status and validated analysis in SQLite; return HTTP 201 | `api.test.js`: creation and reopen persistence tests; browser submission |
-| FR-03 | Invoke an async replaceable analyzer, preserving its five agreed fields | `analyzer.test.js`: structured provider request and result; `src/analyzer.js` |
-| FR-04 | Validate types and nonblank summary/category; require exact original-text evidence when supplied and evidence for a safety flag | `analyzer.test.js`: evidence/invalid output tests; API injected-evidence fallback test |
-| FR-05 | On missing AI settings, timeout, HTTP failure, refusal or malformed output, preserve a valid complaint with null analysis and required review | Analyzer rejection/deadline tests, HTTP timeout test, browser timeout scenario |
-| FR-06 | Return only pending tickets in backend-ranked order with a readable reason and score metadata | Ranking tests and browser queue assertions |
-| FR-07 | Prioritise possible safety concerns, then routine waiting >=48 hours, then routine weighted score with oldest-first ties | `ranking.test.js`; `simulation.test.js`; browser boundary promotion |
-| FR-08 | Persist resolution, remove resolved tickets from pending list, preserve first resolution time on retries, return 404 for unknown IDs | `api.test.js`: resolution/idempotence/404; browser resolve |
-| FR-09 | Show loading, empty, error and success states; refresh queue after resolution; keep ordering in backend | React implementation; browser empty/error/submit/resolve checks |
-| FR-10 | Identify active analysis mode and persisted source per complaint; never silently use mock as a live fallback | Mode/configuration tests; status endpoint; screenshots with simulation banner |
-| FR-11 | Provide reproducible fixtures and a fixed-time comparison against FIFO, clearly labelled as simulation | `simulate.js`, `simulation-results.json`, browser before/after screenshots |
-| FR-12 | Preserve milestone SQLite records when adding analysis provenance | `api.test.js`: legacy database migration test |
-| FR-13 | Accept valid college-email entry, normalize it, start a student session, and limit login attempts | `auth.test.js`; browser login-to-submit check |
-| FR-14 | Keep student email out of analyzer input and admin queue responses | `auth.test.js`: analyzer input and queue privacy assertions |
-| FR-15 | Preserve existing student sessions and complaint student IDs while removing obsolete OTP storage | `api.test.js` and `auth.test.js`: migration coverage |
+| FR-01 | Direct category/location/description form without student signup/login/OTP | API and browser checks |
+| FR-02 | Preserve genuine original inputs, IDs, timestamps and status in persistent SQLite | Migration/reopen/restart tests; preservation report |
+| FR-03 | Sole official `@google/genai` integration, configured server-side key and reviewed free-tier model | Gemini adapter and live inference tests |
+| FR-04 | Validate summary, category, bounded severity/urgency/impact, safety flag, original-text evidence, review flag and brief rationale | Schema/provider/API regressions |
+| FR-05 | Support English, Hindi, Hinglish, informal wording and spelling variation | Prompt, live sample and conservative-guard checks |
+| FR-06 | Use actual validated AI factors in the unchanged weighted formula | API persistence and ranking tests |
+| FR-07 | Safety first, uncertain priority review next, then inclusive 48-hour escalation and routine weighted score | Safety/ranking/simulation tests |
+| FR-08 | Save valid reports despite Gemini/configuration/quota/network/response failures | Failure and budget-exhaustion API tests |
+| FR-09 | Label rule-based fallback explicitly Non-AI safety fallback, never Gemini success | Browser error/retry checks |
+| FR-10 | Authenticated retry updates existing record's analysis/factors, preserves original inputs/status, blocks duplicates | Retry and genuine-record migration checks |
+| FR-11 | Authenticated idempotent resolution retains the first resolution timestamp and stored row | API/browser/restart checks |
+| FR-12 | Database-derived total/pending/resolved and priority distributions; clean empty state | API/browser checks |
+| FR-13 | Preserve secure admin login, authorization, session expiry and server-side logout revocation | Auth/production regressions |
+| FR-14 | Persistent minute/day/client AI budgets and limited concurrency; no paid fallback | Quota/reopen/concurrency tests |
+| FR-15 | Production HTTPS compatibility, trusted-proxy configuration, server secrets and persistent storage | Deployment configuration/header/cookie/container checks |
+| FR-16 | Clear external processing disclosure and data minimization | UI/browser and redaction tests |
 
-## 4. Nonfunctional requirements and limits
+## 3. AI contract
 
-| ID | Requirement | Implementation / verification |
-| --- | --- | --- |
-| NFR-01 | Bound AI request duration | Default 15 seconds, configurable integer 1–60000 ms; deadline includes response-body reading; stalled fetch/body tests |
-| NFR-02 | Keep secrets server-side and out of source control | Environment configuration only, names-only `.env.example`, ignore rules, status exposes setting names rather than values |
-| NFR-03 | Avoid interpreting unsafe input as SQL or HTML | SQLite bound parameters; React text rendering without raw HTML; 32 KB request limit |
-| NFR-04 | Reproduce prioritisation independent of wall clock | Pure function with explicit reference time; no time-changing public API; fixed-clock fixtures/tests |
-| NFR-05 | Support classroom laptop and mobile-width screens | Local Chrome desktop and 390px viewport verification; semantic labels, keyboard focus styles and status/alert regions |
-| NFR-06 | Maintain a separable AI boundary and independently testable ranking | Dedicated analyzer and ranking modules; injected fetch/analyzer/clock in tests |
-| NFR-07 | Retain data across normal server restart | File-backed SQLite and reopen test; previous milestone smoke also verified actual server restart |
+The required structured object is `{summary, category, severity, urgency, impact, possibleSafetyRisk, riskEvidence, needsReview, priorityReason}`. Text fields must be nonblank. Numerical factors must be finite numbers in [0,10]. Evidence is null or an exact contiguous case-sensitive substring of the original description; a safety flag requires evidence and always triggers human review. Additional fields and partial/malformed/refused/truncated results are rejected. No response or complaint-specific factor is hardcoded.
 
-No throughput, load, availability or accessibility certification is claimed. SQLite uses synchronous calls suitable for this small demonstration, not a proven high-concurrency workload. The OpenAI output contract is tested with stubs; provider compatibility and real-language extraction remain externally unverified.
+Only description text is submitted through Gemini's official JavaScript SDK, with JSON schema and MIME type, no tools/search/caching, one attempt, no automatic continuation and a bounded deadline. Email/phone contacts are redacted; location, selected category, IDs, admin credentials and sessions remain outside the request. Originals remain local in SQLite. The form discloses Google processing and asks users to avoid personal details. Free-tier processing terms must be assessed before public use.
 
-## 5. Architecture
+`GEMINI_API_KEY` and `GEMINI_MODEL` are server-only settings. The current reviewed model is `gemini-3.5-flash-lite`; genuine requests establish availability with the locally configured key. Operator confirmation of disabled paid billing is required; account billing tier cannot be inferred from a key. No alternate AI integrations, model substitution or provider-selection logic exist.
 
-```mermaid
-flowchart LR
-  S[Student React screen] --> E[Express API]
-  A[Admin React screen] --> E
-  E --> V[Input and output validation]
-  V --> L[Async analyzer boundary]
-  L --> O[OpenAI Responses API]
-  L --> M[Explicit mock for demo]
-  E --> D[(SQLite)]
-  D --> R[Pure ranking function]
-  R --> A
-```
+## 4. Failure and quota policy
 
-Production-build local mode: Express serves `client/dist` and the APIs from one loopback origin. Development: Vite proxies `/complaints` and `/api` to Express on port 3001. React uses hash navigation (`#student`, `#admin`). No frontend sorting or analysis logic determines queue order.
+Invalid keys, unavailable models, exhausted free quota/rate limits, network/service errors, timeout, invalid fields and ungrounded evidence produce static safe diagnostics. Raw SDK errors/messages/headers and keys are never logged. Every valid complaint is persisted even when analysis cannot run. A separate conservative guard detects general hazards; unknown-risk failures receive priority manual review and never a routine/safe inference by default. The UI labels fallback as non-AI and keeps analysis failed until a valid Gemini retry succeeds.
 
-Main modules: `server/src/app.js` (routes), `database.js` (schema, migration, mapping), `analyzer.js` (provider/mock validation), `ranking.js` (pure policy), `index.js` (configuration/startup). `client/src/main.jsx` supplies the student and admin views. Test-only adapters and clocks use dependency injection. Provider deadlines and failures are handled before database insertion so valid reports survive analysis failure.
+Before an AI request, the app atomically checks persistent minute/day/client budgets in SQLite. Raw client IP addresses are not stored: keyed digests use a random persisted salt. Quota counters survive restart and expired entries are pruned. Concurrent requests are limited per app process. Defaults are 5 requests/minute, 20/day, 5/client/hour and one concurrent call; configure downward to fit actual free-project limits. Budget denial saves the new complaint with non-AI fallback rather than making a request. No automatic retry loop or paid billing change occurs.
 
-## 6. Persistent data model
+## 5. Ranking
 
-One `complaints` table contains:
+`score = 0.4 severity + 0.3 urgency + 0.2 impact + 0.1 waiting`.
 
-| Field | Purpose |
-| --- | --- |
-| `id` | SQLite autoincrement integer primary key |
-| `description`, `location` | Original validated student strings |
-| `analysis` | JSON containing the five agreed fields, or SQL NULL after analysis failure |
-| `analysis_status` | `succeeded` or `failed`, distinct from complaint resolution status |
-| `analysis_mode` | `openai`, `mock`, historical `legacy-mock`, or a test injection label |
-| `created_at`, `resolved_at` | UTC ISO timestamps; resolved time nullable until resolution |
-| `status` | `pending` or `resolved` |
-| `severity`, `urgency`, `impact` | Explicit REAL factors constrained to 0–10 |
-| `scoring_source` | `provisional-defaults` for new requests, `demo-fixture` for intentional synthetic factors |
+`waiting = min(10, elapsedHours / 6)`; negative time clamps to zero. Policy order: safety concern, priority manual review, routine waiting >=48h, routine numeric score. Safety/review/overdue groups use oldest-first/ID ties; routine scores descend with oldest-first ties. Model rationale does not replace backend policy. Numerical model estimates are not calibrated safety measurements.
 
-Waiting, numeric score, tier, rank reason and review status are derived on response. Review is required if analysis failed, analysis requests review, or a possible safety concern was flagged. Resolution preserves this review evidence; there is no state representing completed AI review.
+## 6. Architecture, data and security
 
-Migration adds `analysis_mode` to pre-existing milestone databases and labels their historical analysis `legacy-mock`. It does not drop tables or remove complaints.
+React retains the existing design and hash routes. Vite proxies API paths in development; production Express serves the compiled frontend and APIs from one origin. The analyzer factory instantiates only Gemini. Dependency injection and deterministic fixtures exist exclusively for isolated tests; startup never seeds complaints.
 
-## 7. Interfaces
+SQLite stores genuine inputs, selected category, UTC timestamps, pending/resolved status, JSON analysis, safe failure metadata, model/provenance, attempt count, factor values, admin session token hashes and AI-budget counters. Schema changes are additive. Historical metadata remains readable without displaying obsolete provider names; Gemini reanalysis preserves original inputs and resolution status. Resolved rows continue contributing to total/resolved statistics. The production database must reside on a persistent volume, backed up and integrity-checked before migration.
 
-- `POST /complaints`: JSON `{description, location}`; 201 full saved object including ranking and source; 400 invalid input/JSON; 413 oversized body. Analysis failure still returns 201 if storage succeeds.
-- `GET /complaints`: 200 ranked array of pending full complaint objects, or `[]`.
-- `PATCH /complaints/:id/resolve`: 200 full resolved complaint, idempotent resolution timestamp; 404 unknown/invalid ID.
-- `GET /api/status`: active analyzer mode, configuration readiness, missing setting names, configured model, current-session live verification flag, simulation flag and UTC reference time. Never returns the key.
-- Unknown routes: 404 JSON error. Unexpected server/storage errors: generic 500 JSON error. A storage failure cannot promise persistence.
+Admin cookies are HttpOnly, SameSite=Strict, Secure in production, expire after 12 hours and are revoked server-side on logout. Login throttling remains ten attempts/IP/minute. Queue, statistics, reanalysis and resolution are admin-only. Admin browser mutations match the configured origin. Production startup requires an HTTPS APP_ORIGIN, absolute DB_PATH and valid admin hash; trusted proxy hops are explicit. Untrusted forwarded headers cannot enable HTTPS. Production adds CSP, secure-transport, anti-framing and content-type protections. Health checks inspect SQLite without spending Gemini quota.
 
-Full example responses and exact commands appear in the README. `analyzeComplaint(description)` returns nonblank string `category`, nonblank string `summary`, boolean `possibleSafetyRisk`, string-or-null `riskEvidence`, and boolean `needsReview`. Provider requests use a strict JSON schema and treat the complaint as untrusted data. Output validation independently checks evidence with exact, case-sensitive substring matching. Grounded quotes support inspection but do not establish that the model's safety interpretation is correct.
+## 7. Deployment and verification limits
 
-## 8. Ranking specification
+A non-root multi-stage container, persistent SQLite volume and optional TLS reverse-proxy compose configuration are supplied. No local model/laptop dependency exists in the deployed app. Use one instance and a durable volume; ephemeral free-host disk is incompatible with persistent SQLite. Hosting account, eligible free capacity, DNS, production secrets and real TLS must be supplied/verified before public use. See `DEPLOYMENT.md` for current authoritative free-host restrictions. No external resources or paid billing have been provisioned.
 
-Only pending complaints enter the API queue. Compute elapsed hours from the provided reference UTC instant, clamped at zero. Waiting is `min(10, elapsedHours / 6)`. All other factors are explicit 0–10 inputs.
-
-`score = 0.4 * severity + 0.3 * urgency + 0.2 * impact + 0.1 * waiting`
-
-Tier 1: validated `possibleSafetyRisk === true`, oldest first. Tier 2: remaining tickets with elapsed hours **>=48**, oldest first regardless of score. Tier 3: remaining routine tickets, descending numeric score, then oldest first. Equal timestamp ties use ascending ID. No rounding affects sorting.
-
-New submissions always use provisional severity=5, urgency=5 and impact=5 because neither analyzer supplies calibrated numeric factors. Score starts at 4.5 and waiting contributes at most 1 point. Thus new routine tickets with equal defaults effectively follow age. The API/UI explicitly disclose these defaults. Synthetic fixture inputs intentionally differ to make weighted scoring demonstrable. Safety and overdue rules override the score. Failed analysis has unknown risk and uses the remaining age/score tiers while showing manual review required.
-
-## 9. Failure and state transitions
-
-```text
-Valid submission -> analyze -> validate -> persist pending -> 201
-                       |          |
-                       +-- failure+--> persist pending, analysis=null, review required -> 201
-Pending -> resolve -> resolved (excluded from queue)
-Resolved -> resolve -> same resolved state and original resolution time
-Invalid input -> 400/413 without analysis or insertion
-Unauthenticated complaint submission -> 401
-Storage failure -> 500 (no guaranteed saved complaint)
-```
-
-The login endpoint limits each IP to 10 attempts per minute. Student sessions use a signed, HttpOnly, SameSite=Lax cookie. Email entry is not proof of identity or ownership; impersonation is possible when someone knows another student's address. The UI preserves form values after request failure and displays an actionable error. A timeout may leave uncertainty about whether a request saved; the UI advises checking the admin queue before retrying. Refresh failure leaves the old queue visibly marked as potentially stale. There is no request-id based deduplication or optimistic update that assumes successful resolution.
-
-## 10. Evaluation and acceptance results
-
-Baseline confirmed: 13/13 backend tests before the earlier milestone changes. After switching to email-entry-only student login, **29 backend tests passed, 0 failed**; the production React build passed; and real Chrome exercised the built frontend with local APIs and SQLite in **13 passing browser checks**, including logout and rejection of a post-logout complaint. Browser verification uses mock analysis and in-memory test databases. Evidence: `backend-test-results.txt`, `browser-results.json` and `screenshots/` in this directory. Automated adapter tests use stubs, not real model calls.
-
-Fictional fixed-clock simulation uses the same three pending reports under each policy. FIFO stays `[1,2,3]`; just before the oldest routine report reaches 48 hours, ranking is `[3,2,1]`; at exactly 48 hours, ranking is `[3,1,2]`. The hazard remains first and the older routine report moves from position 3 to 2. Factors, timestamps and evidence are recorded in `simulation-results.json`. This is a policy demonstration, not a field study or an AI benchmark.
-
-Final submission verification also opened and rendered `CampusTriage.pptx` as exactly five slides in Keynote 13.1, preserving the native comparison table and fictional screenshot. This is application-render verification of the PowerPoint file, not a real AI accuracy check.
-
-Remaining acceptance item: set `OPENAI_API_KEY` and `OPENAI_MODEL`, then obtain a successful `npm run verify:live` result. Without that success, live integration remains unverified. A real UI session under OpenAI mode also needs rehearsal because model output may vary.
-
-## 11. Software Engineering decisions and future work
-
-Requirements traceability ties user behaviours to API/ranking/browser acceptance checks. Modular boundaries isolate probabilistic extraction from deterministic policy and persistence. Dependency injection permits controlled failures and exact-time tests. Persistent provenance and explicit fallback improve inspectability. Git records the earlier backend milestone; the submission changes are prepared on `feature/backend-prioritisation` for review.
-
-Chosen tradeoffs: Express and SQLite keep installation and demonstration small; React separates student/admin views while reusing the JSON API. The LLM handles language variation while deterministic rules make queue policy testable. A rules-only mock remains available for reproducibility; it does not validate the real model.
-
-Future work: verify student email ownership before treating the address as identity; authenticate admins and authorize resolution; protect remaining public endpoints; evaluate multilingual safety extraction with labelled data; calibrate factors with campus stakeholders; support completed manual reviews and audit history; add request deduplication, backups, notifications and operational monitoring.
+The live verification command uses the five requested non-sensitive complaints plus a Hindi hazard and never inserts application data. It checks contextual categories, hazards and meaningful score differences rather than exact hardcoded factors. Regression tests cover Gemini validation/errors, privacy, budgets, auth, HTTPS/proxy settings, safety, scoring, resolution and restart persistence in isolated databases. Reports and the presentation distinguish actual API results from injected tests and synthetic ranking comparisons. Successful samples are not an overall accuracy or emergency-response guarantee.

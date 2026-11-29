@@ -1,56 +1,62 @@
-const { randomBytes } = require('node:crypto');
-const { createSession, requireStudent } = require('./session');
+const { randomBytes, createHash, scryptSync, timingSafeEqual } = require('node:crypto');
 
-const EMAIL_PATTERN = /^([a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*)@iiitl\.ac\.in$/i;
-function normalizeStudentEmail(value) {
-  if (typeof value !== 'string') return null;
-  const email = value.trim().toLowerCase();
-  const match = EMAIL_PATTERN.exec(email);
-  if (!match || match[1].length > 64 || email.length > 254) return null;
-  return email;
+const COOKIE = 'campustriage_admin';
+const MAX_AGE = 12 * 60 * 60;
+const digest = token => createHash('sha256').update(token).digest('hex');
+function hashPassword(password, salt = randomBytes(16).toString('hex')) {
+  return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`;
 }
-
-function mountStudentAuth(app, { db, now = () => new Date(), sessionSecret = process.env.SESSION_SECRET || randomBytes(32).toString('hex') }) {
-  const session = createSession(sessionSecret, now);
-  const requireStudentSession = requireStudent(session);
-  const loginAttempts = new Map();
-  const limit = 10;
-  const windowMs = 60_000;
-
-  app.post('/api/auth/student/login', (req, res) => {
-    const currentTime = now().getTime();
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    let bucket = loginAttempts.get(ip);
-    if (!bucket || bucket.resetAt <= currentTime) {
-      if (!bucket && loginAttempts.size >= 10_000) {
-        for (const [address, entry] of loginAttempts) if (entry.resetAt <= currentTime) loginAttempts.delete(address);
-        if (loginAttempts.size >= 10_000) loginAttempts.delete(loginAttempts.keys().next().value);
-      }
-      bucket = { count: 0, resetAt: currentTime + windowMs };
-      loginAttempts.set(ip, bucket);
-    }
-    if (bucket.count >= limit) {
-      const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - currentTime) / 1000));
-      res.setHeader('Retry-After', String(retryAfter));
-      return res.status(429).json({ error: 'Too many login attempts. Please try again in a minute.' });
-    }
-    bucket.count++;
-
-    const email = normalizeStudentEmail(req.body?.email);
-    if (!email) return res.status(400).json({ error: 'Enter a valid college email ending in @iiitl.ac.in.' });
-    const student = db.prepare(`INSERT INTO students (email, created_at) VALUES (?, ?)
-      ON CONFLICT(email) DO UPDATE SET email = excluded.email RETURNING id, email`).get(email, now().toISOString());
-    session.issue(res, { role: 'student', studentId: student.id });
-    res.json({ student: { email: student.email } });
-  });
-
-  app.get('/api/auth/student/me', requireStudentSession, (req, res) => {
-    const student = db.prepare('SELECT email FROM students WHERE id = ?').get(req.student.studentId);
-    if (!student) { session.clear(res); return res.status(401).json({ error: 'Please log in again.' }); }
-    res.json({ student });
-  });
-  app.post('/api/auth/student/logout', (req, res) => { session.clear(res); res.json({ message: 'Logged out.' }); });
-  return { session, requireStudent: requireStudentSession };
+function verifyPassword(password, encoded) {
+  const [salt, hash] = String(encoded || '').split(':');
+  if (!salt || !/^[a-f0-9]{128}$/i.test(hash || '') || typeof password !== 'string' || password.length > 1024) return false;
+  const actual = scryptSync(password, salt, 64);
+  return timingSafeEqual(actual, Buffer.from(hash, 'hex'));
 }
-
-module.exports = { mountStudentAuth, normalizeStudentEmail };
+function mountAdminAuth(app, { db, now, adminUsername = process.env.ADMIN_USERNAME,
+  adminPasswordHash = process.env.ADMIN_PASSWORD_HASH, appOrigin = null, secureCookies = false }) {
+  const cookieOptions = req => `Path=/; HttpOnly; SameSite=Strict${(secureCookies || req.secure) ? '; Secure' : ''}`;
+  const readToken = req => (req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
+  function requireAdmin(req, res, next) {
+    const token = readToken(req);
+    const session = token && db.prepare('SELECT * FROM admin_sessions WHERE token_hash = ? AND expires_at > ?').get(digest(token), now().getTime());
+    if (!session || !adminUsername || session.username !== adminUsername) return res.status(401).json({ error: 'Admin login required.' });
+    req.admin = { username: session.username };
+    next();
+  }
+  // Same-origin browser mutations plus a strict cookie prevent cross-site admin actions.
+  function sameOrigin(req, res, next) {
+    const origin = req.headers.origin;
+    if (origin && origin !== (appOrigin || `${req.protocol}://${req.get('host')}`)) return res.status(403).json({ error: 'Cross-origin admin request rejected.' });
+    next();
+  }
+  const attempts = new Map();
+  app.use('/api/auth/admin', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  app.post('/api/auth/admin/login', sameOrigin, (req, res) => {
+    if (!adminUsername || !adminPasswordHash) return res.status(503).json({ error: 'Admin access is not configured. Contact the project administrator.' });
+    const time = now().getTime();
+    const address = req.ip;
+    for (const [ip, entry] of attempts) if (entry.resetAt <= time) attempts.delete(ip);
+    let bucket = attempts.get(address);
+    if (!bucket) {
+      if (attempts.size >= 10000) return res.status(429).json({ error: 'Too many login attempts. Try again later.' });
+      bucket = { count: 0, resetAt: time + 60000 }; attempts.set(address, bucket);
+    }
+    if (++bucket.count > 10) { res.set('Retry-After', String(Math.ceil((bucket.resetAt - time) / 1000))); return res.status(429).json({ error: 'Too many login attempts. Try again in a minute.' }); }
+    // Verify the password even when the username differs.
+    const valid = verifyPassword(req.body?.password, adminPasswordHash);
+    if (!valid || req.body?.username !== adminUsername) return res.status(401).json({ error: 'Invalid admin username or password.' });
+    const token = randomBytes(32).toString('base64url');
+    db.prepare('DELETE FROM admin_sessions WHERE expires_at <= ?').run(time);
+    db.prepare('INSERT INTO admin_sessions (token_hash, username, expires_at) VALUES (?, ?, ?)').run(digest(token), adminUsername, time + MAX_AGE * 1000);
+    res.setHeader('Set-Cookie', `${COOKIE}=${token}; ${cookieOptions(req)}; Max-Age=${MAX_AGE}`);
+    res.json({ admin: { username: adminUsername } });
+  });
+  app.get('/api/auth/admin/me', requireAdmin, (req, res) => res.json({ admin: req.admin }));
+  app.post('/api/auth/admin/logout', sameOrigin, requireAdmin, (req, res) => {
+    db.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').run(digest(readToken(req)));
+    res.setHeader('Set-Cookie', `${COOKIE}=; ${cookieOptions(req)}; Max-Age=0`);
+    res.json({ message: 'Logged out.' });
+  });
+  return { requireAdmin, sameOrigin };
+}
+module.exports = { mountAdminAuth, hashPassword, verifyPassword };

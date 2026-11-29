@@ -1,0 +1,11 @@
+[
+  {"value":"electrical","label":"Electrical","description":"Exposed wires, faulty lights, broken fans, power outages."},
+  {"value":"plumbing","label":"Plumbing","description":"Leaking pipes, blocked drains, damaged taps, water shortage."},
+  {"value":"infrastructure","label":"Infrastructure","description":"Damaged ceilings, broken stairs, cracks in walls, damaged doors."},
+  {"value":"cleanliness","label":"Cleanliness & Sanitation","description":"Dirty washrooms, overflowing dustbins, unhygienic areas."},
+  {"value":"internet","label":"Internet & IT","description":"Wi-Fi issues, faulty LAN ports, malfunctioning computers."},
+  {"value":"furniture","label":"Furniture & Equipment","description":"Broken chairs, damaged desks, faulty washing machines."},
+  {"value":"safety","label":"Safety & Security","description":"Fire hazards, unsafe premises, broken security locks."},
+  {"value":"pest","label":"Pest Control","description":"Mosquito infestation, rodents and insects."},
+  {"value":"other","label":"Other","description":"Issues that do not fit the above categories."}
+]

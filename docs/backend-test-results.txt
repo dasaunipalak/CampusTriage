@@ -4,48 +4,140 @@
 
 
 > campus-triage-server@1.0.0 test
-> node --test
+> node --test test/*.test.js
 
-(node:7212) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-✔ real adapter requests strict structured output and verifies only after valid success (2.4951ms)
-✔ missing key/model never invokes provider or silently uses mock (0.7062ms)
-✔ mock mode is explicit and does not claim live verification (0.4178ms)
-✔ evidence must be an exact contiguous quote even without a safety flag (0.1818ms)
-✔ adapter rejects HTTP errors, malformed JSON, refusals, incomplete and ungrounded results (1.1493ms)
-✔ deadline aborts stalled fetch and stalled body reading (29.9576ms)
-✔ HTTP API saves original complaint on real-adapter timeout and exposes mode safely (141.1727ms)
-(node:40784) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-✔ POST preserves originals, persists UTC time, pending status, successful safe analysis and defaults (153.6528ms)
-✔ POST validates both fields and never invokes analyzer for invalid input (55.5173ms)
-✔ thrown analysis saves original complaint with unknown risk and manual review (9.4399ms)
-✔ invalid analyzer output is distinguishable from successful no-risk analysis (17.5206ms)
-✔ hazard requires admin review even if analyzer needsReview is false (7.5386ms)
-✔ demo fixture ranks hazard, overdue and routine; seed refuses existing data (13.262ms)
-✔ resolve persists status, removes complaint from pending queue and is idempotent (16.8471ms)
-✔ SQLite persists original and analysis across database reopen (12.5416ms)
-✔ invalid JSON and oversized bodies return JSON errors without saving (8.3696ms)
-✔ ungrounded evidence triggers manual review even for injected analyzers (7.7192ms)
-✔ migration preserves old database records and labels historical analysis as legacy mock (21.174ms)
-(node:37228) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-✔ student login trims and lowercases email, creates a student, and starts the shared session (153.173ms)
-✔ student login rejects malformed email and non-college domains (59.7833ms)
-✔ student login is limited to ten attempts per IP per minute (17.458ms)
-✔ complaints require a session and keep student email out of analyzer and queue (13.4694ms)
-✔ migration preserves existing database data and removes obsolete OTP storage (22.0116ms)
-✔ safety hazards precede overdue and high-scoring routine complaints (4.1992ms)
-✔ 48-hour threshold is inclusive; overdue uses oldest first regardless of score (0.2784ms)
-✔ exact weighted formula and descending score order (0.2729ms)
-✔ equal scores use oldest first, then ID for identical timestamps (0.5472ms)
-✔ waiting clamps to 0–10; ranking is pure and validates explicit factor inputs (3.4064ms)
-✔ fictional FIFO comparison and exact 48-hour promotion are reproducible (1.55ms)
-ℹ tests 29
+✔ POST preserves originals, persists UTC time, pending status, successful safe analysis and defaults (248.5245ms)
+✔ POST validates both fields and never invokes analyzer for invalid input (81.35725ms)
+Complaint analysis failed {
+  provider: 'gemini',
+  code: 'unexpected',
+  message: 'Gemini analysis failed unexpectedly.',
+  remediation: 'Review server configuration and retry analysis.',
+  httpStatus: null
+}
+✔ thrown analysis saves original complaint with unknown risk and manual review (46.073958ms)
+Complaint analysis failed {
+  provider: 'gemini',
+  code: 'invalid_output',
+  message: 'Gemini returned invalid fields or ungrounded evidence.',
+  remediation: 'Non-AI fallback remains active. Review manually or retry.',
+  httpStatus: null
+}
+Complaint analysis failed {
+  provider: 'gemini',
+  code: 'invalid_output',
+  message: 'Gemini returned invalid fields or ungrounded evidence.',
+  remediation: 'Non-AI fallback remains active. Review manually or retry.',
+  httpStatus: null
+}
+Complaint analysis failed {
+  provider: 'gemini',
+  code: 'invalid_output',
+  message: 'Gemini returned invalid fields or ungrounded evidence.',
+  remediation: 'Non-AI fallback remains active. Review manually or retry.',
+  httpStatus: null
+}
+Complaint analysis failed {
+  provider: 'gemini',
+  code: 'invalid_output',
+  message: 'Gemini returned invalid fields or ungrounded evidence.',
+  remediation: 'Non-AI fallback remains active. Review manually or retry.',
+  httpStatus: null
+}
+Complaint analysis failed {
+  provider: 'gemini',
+  code: 'invalid_output',
+  message: 'Gemini returned invalid fields or ungrounded evidence.',
+  remediation: 'Non-AI fallback remains active. Review manually or retry.',
+  httpStatus: null
+}
+Complaint analysis failed {
+  provider: 'gemini',
+  code: 'invalid_output',
+  message: 'Gemini returned invalid fields or ungrounded evidence.',
+  remediation: 'Non-AI fallback remains active. Review manually or retry.',
+  httpStatus: null
+}
+Complaint analysis failed {
+  provider: 'gemini',
+  code: 'invalid_output',
+  message: 'Gemini returned invalid fields or ungrounded evidence.',
+  remediation: 'Non-AI fallback remains active. Review manually or retry.',
+  httpStatus: null
+}
+Complaint analysis failed {
+  provider: 'gemini',
+  code: 'invalid_output',
+  message: 'Gemini returned invalid fields or ungrounded evidence.',
+  remediation: 'Non-AI fallback remains active. Review manually or retry.',
+  httpStatus: null
+}
+✔ invalid analyzer output is distinguishable from successful no-risk analysis (72.688875ms)
+✔ hazard requires admin review even if analyzer needsReview is false (43.212291ms)
+✔ demo fixture ranks hazard, overdue and routine; seed refuses existing data (45.520167ms)
+✔ resolve persists status, removes complaint from pending queue and is idempotent (48.273ms)
+✔ SQLite persists original and analysis across database reopen (6.436167ms)
+✔ invalid JSON and oversized bodies return JSON errors without saving (43.563ms)
+Complaint analysis failed {
+  provider: 'gemini',
+  code: 'invalid_output',
+  message: 'Gemini returned invalid fields or ungrounded evidence.',
+  remediation: 'Non-AI fallback remains active. Review manually or retry.',
+  httpStatus: null
+}
+✔ ungrounded evidence triggers manual review even for injected analyzers (45.922333ms)
+✔ migration preserves old database records and labels historical analysis without changing records (6.839083ms)
+✔ migration retains all historical complaint and student data and new reports have no student identity (8.663209ms)
+✔ dashboard starts empty and derives counts and priority distribution from database rows (46.838917ms)
+✔ test fixture helper refuses databases outside isolated temporary storage (0.335375ms)
+✔ anonymous complaint submission preserves category and ignores forged analysis and scoring (234.326709ms)
+✔ anonymous, forged and former student cookies cannot read or resolve complaints (46.442416ms)
+✔ admin session is opaque, HttpOnly, expires and is revoked server-side on logout (105.469458ms)
+✔ admin credentials are required, invalid logins are limited, and cross-origin mutations are rejected (433.794833ms)
+✔ admin access fails closed when credentials are missing (3.128333ms)
+✔ all obsolete student authentication endpoints are absent (6.103417ms)
+✔ production refuses insecure origins, ephemeral/relative DB configuration and missing admin credentials (3.626792ms)
+✔ trusted TLS proxy enables Secure cookies and production headers, pins admin Origin, and keeps health checks independent of Gemini (217.703834ms)
+✔ untrusted forwarding headers cannot turn plain HTTP into trusted HTTPS (7.79675ms)
+Complaint analysis failed {
+  provider: 'gemini',
+  code: 'quota_budget',
+  message: 'The application Gemini request budget is temporarily exhausted.',
+  remediation: 'Your complaint is saved for non-AI review. Retry after the request budget resets.',
+  httpStatus: null
+}
+✔ budget exhaustion saves the actual complaint with non-AI fallback instead of making another Gemini request (19.738291ms)
+✔ daily Gemini budgets survive database reopen and do not store raw client IP addresses (11.854209ms)
+✔ per-client and concurrent Gemini limits protect quota independently of global budgets (1.167625ms)
+✔ Gemini is the sole AI provider; official SDK configuration is backend-only, non-Vertex and has no automatic retries (5.578042ms)
+✔ missing key, unconfirmed billing-disabled project and non-allowlisted model fail closed without a network call (1.093042ms)
+✔ contact information is removed and only the actual description is passed to Gemini (0.440584ms)
+✔ numeric factors and rationale must be complete, finite and bounded; evidence must quote actual input (0.854584ms)
+✔ Gemini errors are sanitized and free-tier rate limits never recommend paid billing or switch providers (4.557291ms)
+✔ Gemini refusal, truncation, malformed JSON and timeout retain conservative failure behavior (11.644583ms)
+✔ validated Gemini factors and reasoning persist, drive weighted scoring, and remain protected by admin auth (197.862708ms)
+✔ HTTP 400 invalid-key errors are recognized without logging provider messages or key material (0.604834ms)
+✔ safety hazards precede overdue and high-scoring routine complaints (4.836875ms)
+✔ 48-hour threshold is inclusive; overdue uses oldest first regardless of score (0.188833ms)
+✔ exact weighted formula and descending score order (0.149959ms)
+✔ equal scores use oldest first, then ID for identical timestamps (0.115583ms)
+✔ waiting clamps to 0–10; ranking is pure and validates explicit factor inputs (0.964958ms)
+✔ quota failure is saved with precise safe diagnostics and separate electrical safety fallback (229.191208ms)
+✔ only admins can reanalyse, failure remains retryable, and success updates the same row without changing originals (86.740042ms)
+✔ invalid retry output never clears safety fallback or stores ungrounded analysis (43.836916ms)
+✔ duplicate concurrent reanalysis requests do not make a second provider call (61.9485ms)
+✔ actual server startup never seeds; submitted complaints, admin sessions and resolution survive restart (889.680583ms)
+✔ conservative fallback recognizes electrical danger in English, Hindi, Hinglish and common misspellings (4.707375ms)
+✔ unknown risk after failure never becomes routine, even without matched keywords or a reliable category (0.122375ms)
+✔ fallback also conservatively routes fire, gas leaks and collapse for safety review (0.079166ms)
+✔ confirmed possible hazards rank first, uncertain manual review next, then overdue and routine (0.5915ms)
+✔ successful Gemini uncertainty still receives priority manual review (0.087917ms)
+✔ fictional FIFO comparison and exact 48-hour promotion are reproducible (4.359083ms)
+ℹ tests 50
 ℹ suites 0
-ℹ pass 29
+ℹ pass 50
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 706.8638
+ℹ duration_ms 1200.76675

@@ -1,0 +1,19 @@
+{
+  "backup": "/Users/palakdasauni/Desktop/CampusTriage/server/data/backups/before-gemini-only-20261129T203528Z.sqlite",
+  "backupIntegrity": "ok",
+  "countBefore": 3,
+  "complaintIds": [
+    5,
+    6,
+    7
+  ],
+  "verifiedAt": "2026-11-29T20:54:55.389Z",
+  "countAfter": 3,
+  "originalInputsAndStatusesUnchanged": true,
+  "reanalysedIds": [
+    5,
+    6,
+    7
+  ],
+  "applicationRecordsAddedByVerification": 0
+}

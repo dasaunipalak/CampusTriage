@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-11-29T17:58:36.413Z",
+  "backup": "/Users/palakdasauni/Desktop/CampusTriage/server/data/backups/before-dummy-cleanup-20261129T175439Z.sqlite",
+  "preservedComplaintIds": [
+    5
+  ],
+  "allOriginalFieldsUnchanged": true,
+  "knownDummyIdsRemoved": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "applicationRecordsAddedByVerification": 0
+}

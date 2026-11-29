@@ -1,11 +1,11 @@
-const { rankComplaints } = require('../src/ranking');
-const { mockAnalyzeComplaint } = require('../src/analyzer');
+const { rankComplaints } = require('../../src/ranking');
+const { fixtureAnalyzeComplaint } = require('./analyzer');
 const { AFTER, BEFORE, fixtures } = require('./scenario');
 const fs = require('node:fs');
 const path = require('node:path');
 async function simulate() {
   const complaints = await Promise.all(fixtures.map(async c => ({ ...c,
-    analysis: await mockAnalyzeComplaint(c.description), analysisMode: 'mock', scoringSource: 'demo-fixture' })));
+    analysis: await fixtureAnalyzeComplaint(c.description), analysisMode: 'mock', scoringSource: 'demo-fixture' })));
   const fifo = [...complaints].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
   const before = rankComplaints(complaints, BEFORE);
   const after = rankComplaints(complaints, AFTER);
@@ -23,7 +23,7 @@ async function simulate() {
   return results;
 }
 if (require.main === module) simulate().then(results => {
-  const destination = path.join(__dirname, '../../docs/simulation-results.json');
+  const destination = path.join(__dirname, '../../../docs/simulation-results.json');
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.writeFileSync(destination, JSON.stringify(results, null, 2) + '\n');
   console.log(results.label);

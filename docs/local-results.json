@@ -1,0 +1,54 @@
+{
+  "checkedAt": "2026-11-29T20:54:55.389Z",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "liveAI": true,
+  "preservedIds": [
+    5,
+    6,
+    7
+  ],
+  "complaintCount": 3,
+  "applicationRecordsAddedByVerification": 0,
+  "originalInputsAndStatusesUnchanged": true,
+  "results": [
+    {
+      "id": 5,
+      "status": "succeeded",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "severity": 8,
+      "urgency": 8,
+      "impact": 5,
+      "safety": true,
+      "failure": null
+    },
+    {
+      "id": 6,
+      "status": "succeeded",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "severity": 5,
+      "urgency": 6,
+      "impact": 5,
+      "safety": true,
+      "failure": null
+    },
+    {
+      "id": 7,
+      "status": "succeeded",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "severity": 7,
+      "urgency": 9,
+      "impact": 7,
+      "safety": true,
+      "failure": null
+    }
+  ],
+  "adminAuthorization": true,
+  "studentLoginRequired": false,
+  "externalProcessingDisclosure": true,
+  "mobileOverflow": false,
+  "pageErrors": []
+}

@@ -1,0 +1,36 @@
+services:
+  app:
+    build:
+      context: ..
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3001
+      DB_PATH: /data/campus-triage.sqlite
+      TRUST_PROXY: 1
+    expose:
+      - "3001"
+    volumes:
+      - campus_data:/data
+    restart: unless-stopped
+  https:
+    image: caddy:2
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Set PUBLIC_HOST in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  campus_data:
+  caddy_data:
+  caddy_config:

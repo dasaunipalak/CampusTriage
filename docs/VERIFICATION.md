@@ -1,87 +1,76 @@
-# Verification record
+# Verification — 30 November 2026
 
-Recorded and rerun in the final submission pass on 24 November 2026 for the local submission prototype. All complaints and scores used here are fictional/synthetic.
+## Gemini-only runtime
 
-| Check | Observed result |
+Google Gemini is the sole AI integration, using the official pinned `@google/genai` JavaScript SDK and reviewed free-tier model `gemini-3.5-flash-lite`. Provider selection, alternate adapters, their integration commands/environment variables, obsolete tests and documentation were removed from this project. The laptop's installed software and unrelated files were not uninstalled or deleted. No paid billing was enabled and no API key was invented or printed.
+
+The same Gemini-only runtime is used in local development and in the production container. No external laptop process or model is required. Runtime source and UI checks contain no references to removed AI integrations. Historical database metadata is preserved until successful Gemini reanalysis and is not rendered as an obsolete provider name.
+
+## Genuine API results
+
+`npm run verify:live` made actual Gemini requests for all five user-requested non-sensitive descriptions and one Hindi electrical-hazard description, without inserting application records. All six passed structured/evidence/context checks. Meaningful score differences were verified rather than exact hardcoded factors:
+
+| Description/context | Severity | Urgency | Impact | Safety flag |
+| --- | --- | --- | --- | --- |
+| WiFi garden exposed wire (Hinglish) | 8 | 9 | 5 | true |
+| Damaged washing-machine pipe, flooding 3rd floor | 7 | 9 | 7 | true |
+| Accumulated water and leaking pipes | 6 | 7 | 5 | true |
+| Non-working classroom fan | 2 | 3 | 3 | false |
+| Smoke from electrical panel | 10 | 10 | 9 | true |
+| Exposed electrical wire (Hindi) | 8 | 9 | 7 | true |
+
+These are recorded actual sample outputs in `live-results.json`, not fixed application rules or an accuracy guarantee. The original-language risk evidence is validated against the submitted text. Gemini supplied distinct summaries/categories, factors and short rationales. Account-specific free quota still applies; application budgets do not promise unlimited availability.
+
+## Genuine record preservation and local UI
+
+A consistent SQLite backup was integrity-checked before migration. Genuine complaint IDs #5, #6 and #7 remain. Original descriptions, locations, selected categories, creation/resolution timestamps and statuses are unchanged. #6 was already resolved and stayed resolved; pending reports stayed pending. Only analysis/model/factor metadata changed through authenticated reanalysis. All three now contain successful Gemini analysis. No dummy/application records were inserted by verification. See `gemini-preservation.json` and `local-results.json`.
+
+The actual local browser checked the public form, external-processing disclosure, admin login/logout, successful Gemini results, no obsolete provider UI text, 390px layout and no page JavaScript errors. Existing frontend design, direct student reporting, admin authorization, weighted score, safety/manual-review tiers, 48-hour escalation and resolution remain.
+
+## Regression and container evidence
+
+| Check | Result |
 | --- | --- |
-| Repository baseline | Clean `feature/backend-prioritisation`, no applicable AGENTS.md; original 13 tests passed |
-| Final backend tests | 24 passed, 0 failed; full output in `backend-test-results.txt` |
-| React production build | Passed with Vite; static build serves from Express |
-| Presentation | Five-slide HTML, five-page PDF, and `CampusTriage.pptx`; actual PPTX reopened in Keynote 13.1, five slides rendered and visually inspected; native text/table and screenshot preserved |
-| UI browser checks | 12 passed using local headless Chrome, built React, temporary HTTP servers and SQLite |
-| Mobile | Student and admin fit 390px width without horizontal overflow |
-| UI submission order | Routine #1 first, later electrical hazard #2 ranks above it; exact Hinglish evidence visible |
-| Resolve | UI removes resolved hazard after successful PATCH and queue refresh; database status confirmed |
-| Boundary | Fixed clock before/at 48h changes `[3,2,1]` to `[3,1,2]` |
-| FIFO comparison | Same tickets FIFO `[1,2,3]`; hazard moves from third to first under ranking |
-| Failure | Simulated stalled provider: saved original, null analysis, unknown risk, required manual review |
-| Browser errors | No uncaught page JavaScript errors in verification flow |
-| Live AI | **UNVERIFIED**, zero live checks passed: `npm run verify:live` exited 1 because `server/.env` is absent and both AI settings are missing |
-| Demo startup | Actual demo entry point served built student page (HTTP 200), explicit mock status and fixed-clock ranked seed `[3,2,1]` using isolated temporary SQLite |
-| PPTX integrity/layout | Five slides, 16:9, native comparison table on slide 4; package and layout validators found zero findings/warnings |
+| Backend suite | 50 passed, zero failures (`backend-test-results.txt`) |
+| Isolated browser suite | 26 checks passed (`browser-results.json`) |
+| React production build | Passed |
+| Genuine Gemini inference | Six non-sensitive context/language cases passed |
+| Daily/minute/client quotas | Atomic SQLite counters, hashed addresses, concurrency guard, persistence across reopen; budget denial saves valid reports with non-AI fallback |
+| Gemini failures | Invalid key (including HTTP 400 key errors), exhausted quota/rate limits, network, service error, invalid fields/evidence, refusal/truncation and timeout covered |
+| Production settings | HTTPS origin and absolute persistent DB path required; valid admin hash required; explicit proxy trust; origin pinning and Secure cookies |
+| Proxy/header safety | Untrusted forwarding cannot enable HTTPS; CSP/HSTS/no-sniff/anti-framing checks passed |
+| Production image | Built locally from Dockerfile; non-root runtime and compiled frontend; secrets/database files excluded |
+| Container smoke test | Health endpoint, HTTPS enforcement, Secure admin cookie, 401 for anonymous admin access, complaint/admin session persistence after restart, no environment file inside image |
+| Container isolation | Temporary test volume only; no real Gemini call or application DB access; test container/volume removed (`container-results.json`) |
+| Database and auth restart | Existing process-restart regressions continue to pass |
 
-## Evidence and reproduction
+The deterministic fixture helper exists only under tests; production has no mocked AI provider. Regression tests inject controlled responses into isolated databases and do not use the actual key. The non-AI safety guard is a conservative rule-based fallback and cannot claim Gemini success. Unknown-risk failures get priority manual review, not routine priority.
 
-From the repository root, after the three `npm ci` installation commands in README:
+## Deployment status and limits
+
+A tested application container, persistent-volume compose setup, HTTPS reverse-proxy configuration and deployment guide are supplied. No public host/account, DNS, certificate or remote database migration has been provisioned. Real public TLS and host backup/redeploy behavior must be checked on the selected host. Use a single app instance with durable SQLite storage; ephemeral free-host disks are unsuitable. Free-host eligibility/capacity and project quotas require operator verification. `DEPLOYMENT.md` documents current free options/restrictions and production secret configuration. No purchases, paid upgrades, public deployment, push or merge occurred.
+
+The operator previously confirmed the Gemini key project has billing disabled. The local key remains in the ignored server environment file. The application requires that explicit confirmation, restricts the configured free-tier model, does not auto-retry/continue requests and never changes account billing state. Free-tier external processing/privacy terms remain relevant for genuine campus data.
+
+## Presentation and reproduction
+
+The existing five-slide HTML/PDF/PPTX is updated for Gemini as the sole provider, meaningful live factors, non-AI fallback, rate budgets, external-processing disclosure and persistent HTTPS hosting requirements. Synthetic ranking comparisons remain explicitly isolated-test evidence.
 
 ```sh
 npm test
 npm run build
-npm run simulate
 npm run verify:ui
+npm run verify:live
 npm run slides
 npm run pptx
-npm run verify:pptx
 ```
 
-The browser script uses mock analysis for the routine/hazard and boundary simulations. The fallback case injects a fake stalled fetch into the actual OpenAI adapter. It never sends a real network request to OpenAI. Adapter “live verification” unit assertions use fake successful output solely to test the status logic; these are not evidence of real provider success.
+The live command makes real Gemini calls but never inserts complaints. Backend: `npm --prefix server start`; frontend: `npm --prefix client run dev`. Local website: http://127.0.0.1:5173/. Production instructions are in `DEPLOYMENT.md` and `deploy/.env.example`.
 
-The full UI report includes Chrome version, individual checks and observed orders. PNGs show the student form, ranked admin queue, exact-boundary queue, timeout/manual review and mobile layouts. Test and simulation reports correspond to these fictional fixtures, not campus outcomes.
+## Frontend polish — 30 November 2026
 
-## Presentation format and actual application verification
+The green-and-cream design and existing typography are retained. Provider banners, complaint numbers and default technical metadata have been removed from the visible layout. Cards keep priority, date, location, original text, score and a short reason; safety evidence and failed analysis remain visible. Native keyboard-accessible analysis disclosures are collapsed by default. The five dashboard statistics use the existing API values. Successful student submissions reset the form and show only “Complaint submitted successfully.” in a small white toast that dismisses after three seconds.
 
-`docs/CampusTriage.pptx` preserves the five-slide HTML presentation, its layout, fictional UI screenshot and the recorded simulation values. Text is editable and slide 4 contains a native editable table. Because the bundled presentation runtime is unavailable, conversion uses installed Keynote 13.1 with temporary source assets and a small Office XML adjustment for text positioning/alignment. No replacement presentation library was installed.
+All 50 backend tests, 26 isolated browser checks and the React build pass. Browser coverage includes keyboard disclosure toggling, hidden metadata, preserved long descriptions with shortened display titles, toast dismissal/reset, failed submissions, analysis failure/retry, resolution, authorization, automatic queue refresh and layouts at 320, 390, 768 and 1440 pixels. Synthetic reports remain confined to in-memory test databases.
 
-The final PPTX was reopened in Keynote, which reported exactly **five slides**, and exported PNG renders of every slide. Each final render was inspected at full size: headings, screenshot, explanatory text and table results are readable without clipping or overlap. Minor application typography/table-border differences from HTML remain. Package integrity and layout geometry validators passed with zero findings. `pptx-verification.json` records the PPTX hash, actual render application, counts and table/result assertions. The comparison remains FIFO `[1,2,3]`, ranking just before the boundary `[3,2,1]`, and ranking at 48 hours `[3,1,2]`.
-
-Keynote conversion initially took longer while reading Desktop assets. The reproducible exporter now uses temporary assets outside Desktop. System Events UI inspection was unavailable (`osascript is not allowed assistive access`, -1728), but native Keynote open/export commands succeeded without changing privacy permissions. Microsoft PowerPoint itself is not installed, so no claim is made that this file was tested in that application.
-
-Reproduce on macOS with Chrome, Python 3 and Keynote: `npm run pptx` exports and verifies the PPTX; `npm run verify:pptx` reopens/renders an existing file. Generated visual previews stay in ignored `.submission-build/pptx/rendered/`. HTML and PDF source outputs remain available. The first export may take longer while Keynote launches; subsequent exports use a 50-second application timeout.
-
-## Exact live-verification result
-
-`npm run verify:live` exited **1** with:
-
-```text
-server/.env not found. Continuing without it.
-Live AI UNVERIFIED. Add OPENAI_API_KEY and OPENAI_MODEL to server/.env.
-```
-
-No real provider request ran. Consequently the requested real-AI student-form submission and live dashboard summary/evidence/rank-reason checks were blocked and **zero live checks passed**. The 12 passing browser checks use explicit mock or stubbed AI; they are simulation evidence only. The classroom command remains `npm run demo`, with a visible mock/simulation banner. Exact machine-readable status is in `live-results.json`.
-
-## Exact classroom commands
-
-From the repository root with Node.js 22.13+:
-
-```sh
-npm ci
-npm --prefix server ci
-npm --prefix client ci
-npm test
-npm run build
-npm run demo
-```
-
-Open **http://localhost:3001**. Demo uses only mock analysis and a clock frozen at `2026-11-24T12:00:00.000Z`. Use an unused file for a clean rehearsal, without deleting prior data:
-
-```sh
-DB_PATH=./server/data/final-rehearsal.sqlite npm run demo
-```
-
-`npm run simulate` reproduces the policy comparison; `npm run verify:ui` repeats all 12 browser checks. Those checks do not consume a live API key.
-
-## Remaining limitations
-
-Add the two missing AI settings to ignored `server/.env` and run `npm run verify:live`. A provider account with model access, billing/quota and connectivity is necessary. Until that succeeds, demonstrate with explicitly labelled mock mode and disclose that live extraction is unverified.
-
-No authentication, authorization, deployment, rate limiting, factor calibration, completed-review workflow or real-world AI accuracy evaluation is included. Existing persistence-after-restart was demonstrated in the backend milestone; this run also tests database reopen and legacy migration. The browser uses temporary in-memory SQLite for isolation rather than your persistent demo database.
+A separate read-only inspection of the actual website verified all six currently existing complaints remain byte-for-byte unchanged, including stored analysis and scores. No live inference or new complaint submission was requested against that database for this frontend change. See `frontend-polish-results.json` and `screenshots/polished-*.png`. The earlier Gemini-only live-inference and presentation evidence above records the prior integration task; its original three-record snapshot is not the current complaint count. Gemini, backend/authentication code, ranking and database functionality were not modified for the frontend polish.

@@ -1,7 +1,14 @@
-const { openDatabase, insertComplaint } = require('../src/database');
-const { mockAnalyzeComplaint } = require('../src/analyzer');
+const { insertComplaint } = require('../../src/database');
+const { fixtureAnalyzeComplaint } = require('./analyzer');
 
 async function seed(db, referenceTime) {
+  const file = db.prepare('PRAGMA database_list').all().find(row => row.name === 'main').file;
+  if (file) {
+    const { realpathSync } = require('node:fs');
+    const path = require('node:path');
+    const relative = path.relative(realpathSync(require('node:os').tmpdir()), realpathSync(file));
+    if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Fixtures require an isolated temporary test database.');
+  }
   if (!Number.isFinite(new Date(referenceTime).getTime())) throw new Error('Invalid seed reference time');
   const fixtures = [
     { description: 'Classroom projector is not working.', location: 'Block A, Room 102',
@@ -16,7 +23,7 @@ async function seed(db, referenceTime) {
     throw new Error('Demo seeding requires an empty database; use a fresh DB_PATH.');
   }
   const prepared = await Promise.all(fixtures.map(async fixture => ({
-    ...fixture, analysis: await mockAnalyzeComplaint(fixture.description), analysisStatus: 'succeeded', analysisMode: 'mock',
+    ...fixture, analysis: await fixtureAnalyzeComplaint(fixture.description), analysisStatus: 'succeeded', analysisMode: 'mock',
     createdAt: new Date(new Date(referenceTime).getTime() - fixture.hoursAgo * 3_600_000).toISOString(),
     scoringSource: 'demo-fixture',
   })));
@@ -29,14 +36,6 @@ async function seed(db, referenceTime) {
     db.exec('ROLLBACK');
     throw error;
   }
-}
-
-if (require.main === module) {
-  const db = openDatabase(process.env.DB_PATH);
-  const referenceTime = process.env.SEED_NOW ?? new Date().toISOString();
-  seed(db, referenceTime).then(() => console.log(`Seeded 3 complaints relative to ${referenceTime}`))
-    .catch(error => { console.error(error.message); process.exitCode = 1; })
-    .finally(() => db.close());
 }
 
 module.exports = { seed };

@@ -90,7 +90,7 @@ async function main() {
     code.push(i === 0 ? 'set s to slide 1' : 'set s to make new slide with properties {base slide:master slide "Blank"}',
       'tell s', 'set title showing to false', 'set body showing to false',
       `make new image with properties {file:POSIX file ${q(slide.backgroundPath)}, position:{0,0}, width:1280, height:720}`,
-      'set presenter notes to "Source: existing docs/presentation.html. Fictional simulation and mock AI. Native text and comparison table; actual UI screenshot."');
+      'set presenter notes to "Source: existing docs/presentation.html. Gemini-only verification: non-sensitive English/Hindi/Hinglish samples; genuine saved report #5. Comparison table uses isolated synthetic tests. Sources: aistudio.google.com/docs/models/gemini-3.5-flash-lite and docs/live-results.json."');
     for (let j = 0; j < slide.lines.length; j++) {
       const t = slide.lines[j];
       code.push(`set tx to make new text item with properties {object text:${q(t.text)}, position:{${t.x.toFixed(2)},${t.y.toFixed(2)}}, width:${Math.ceil(t.w + 20)}, height:${Math.ceil(t.h + 12)}}`,

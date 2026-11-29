@@ -38,10 +38,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  trees=[E.fromstring(z.read(name)) for name in slides]
  cells=[t.text for t in trees[3].findall('.//a:tbl//a:t',n)]
  assert cells==['Ticket','FIFO','Just before 48h','At exactly 48h','#1 Older fan report','1','3','2','#2 Projector report','2','2','3','#3 Possible electrical hazard','3','1','1'], cells
- assert '24 backend tests passed' in ''.join(t.text or '' for t in trees[3].findall('.//a:t',n))
+ assert f'{sys.argv[2]} backend tests passed' in ''.join(t.text or '' for t in trees[3].findall('.//a:t',n))
  assert len(trees[1].findall('.//p:pic',n))>=2
  print(json.dumps({'slideCount':len(slides),'nativeComparisonTable':True,'simulationValuesVerified':True,'backendResultsPreserved':True,'uiScreenshotEmbedded':True,'editableTextBoxes':sum(len(t.findall('.//p:sp/p:txBody',n)) for t in trees)}))
-`, file], { encoding: 'utf8' }));
+`, file, fs.readFileSync(path.join(root, 'docs/backend-test-results.txt'), 'utf8').match(/(?:ℹ |# )?pass (\d+)/)[1]], { encoding: 'utf8' }));
   const receipt = { file: 'docs/CampusTriage.pptx', sha256: crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'),
     ...structure, openedAndRenderedIn: `Keynote ${version}`, nativeSlideRenders: images.length,
     renderDirectory: '.submission-build/pptx/rendered',

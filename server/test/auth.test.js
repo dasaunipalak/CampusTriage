@@ -1,100 +1,73 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
-const { mkdtempSync, rmSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const path = require('node:path');
 const { createApp } = require('../src/app');
 const { openDatabase } = require('../src/database');
-
+const { hashPassword } = require('../src/auth/routes');
+const PASSWORD = 'test-admin-password';
+const HASH = hashPassword(PASSWORD);
 async function setup(t, options = {}) {
-  const db = openDatabase(options.filename || ':memory:');
-  let currentTime = new Date('2026-11-23T12:00:00.000Z');
-  const appOptions = { ...options }; delete appOptions.filename;
-  const server = createApp({ db, sessionSecret: 'email-login-test-secret', now: () => currentTime,
-    analyzer: async description => ({ category: 'general', summary: description, possibleSafetyRisk: false, riskEvidence: null, needsReview: false }),
-    ...appOptions }).listen(0, '127.0.0.1');
+  const db = openDatabase(':memory:');
+  let time = Date.parse('2026-11-29T12:00:00Z');
+  const analyzer = async description => ({ category: 'general', summary: description, possibleSafetyRisk: false, riskEvidence: null, needsReview: false, severity: 5, urgency: 5, impact: 5, priorityReason: 'Routine assessment.' });
+  const server = createApp({ db, analyzer, now: () => new Date(time), adminUsername: 'admin', adminPasswordHash: HASH, ...options }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(async () => { await new Promise(resolve => server.close(resolve)); db.close(); });
   const base = `http://127.0.0.1:${server.address().port}`;
-  async function request(route, method = 'GET', body, cookie = '') {
-    const response = await fetch(base + route, { method, headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
-      body: body === undefined ? undefined : JSON.stringify(body) });
-    return { status: response.status, body: await response.json(), cookie: response.headers.get('set-cookie')?.split(';')[0],
-      setCookie: response.headers.get('set-cookie'), headers: response.headers };
+  async function request(route, method = 'GET', body, cookie = '', headers = {}) {
+    const response = await fetch(base + route, { method, headers: { 'Content-Type': 'application/json', Cookie: cookie, ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { status: response.status, body: await response.json(), cookie: response.headers.get('set-cookie')?.split(';')[0], setCookie: response.headers.get('set-cookie'), headers: response.headers };
   }
-  return { db, request, advance(ms) { currentTime = new Date(currentTime.getTime() + ms); } };
+  const login = () => request('/api/auth/admin/login', 'POST', { username: 'admin', password: PASSWORD });
+  return { db, request, login, advance: ms => { time += ms; } };
 }
-
-test('student login trims and lowercases email, creates a student, and starts the shared session', async t => {
-  const { db, request } = await setup(t);
-  const login = await request('/api/auth/student/login', 'POST', { email: '  STU@IIITL.AC.IN  ' });
-  assert.equal(login.status, 200);
-  assert.deepEqual(login.body.student, { email: 'stu@iiitl.ac.in' });
-  assert.match(login.setCookie, /HttpOnly/); assert.match(login.setCookie, /SameSite=Lax/);
-  const cookieValue = login.cookie.split('=')[1].split('.')[0];
-  const session = JSON.parse(Buffer.from(cookieValue, 'base64url').toString());
-  assert.deepEqual({ role: session.role, studentId: session.studentId }, { role: 'student', studentId: 1 });
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM students').get().n, 1);
-  const again = await request('/api/auth/student/login', 'POST', { email: 'stu@iiitl.ac.in' });
-  assert.equal(again.status, 200); assert.equal(db.prepare('SELECT COUNT(*) AS n FROM students').get().n, 1);
-  assert.deepEqual((await request('/api/auth/student/me', 'GET', undefined, login.cookie)).body, { student: { email: 'stu@iiitl.ac.in' } });
+test('anonymous complaint submission preserves category and ignores forged analysis and scoring', async t => {
+  const { db, request, login } = await setup(t);
+  const created = await request('/complaints', 'POST', { category: 'plumbing', description: 'Broken tap', location: 'Hall', severity: 10, status: 'resolved', studentId: 999 });
+  assert.equal(created.status, 201); assert.equal(created.body.submittedCategory, 'plumbing');
+  assert.equal(created.body.severity, 5); assert.equal(created.body.status, 'pending');
+  assert.equal((await request('/complaints')).status, 401);
+  const admin = await login();
+  assert.equal((await request('/complaints', 'GET', undefined, admin.cookie)).body[0].id, created.body.id);
+  assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='students'").get(), undefined);
 });
-
-test('student login rejects malformed email and non-college domains', async t => {
-  const { request, db, advance } = await setup(t);
-  const invalidEmails = [null, '', '   ', '@iiitl.ac.in', 'name@other.edu', 'name@iiitl.ac.in.evil',
-    'name..part@iiitl.ac.in', '.name@iiitl.ac.in', 'name.@iiitl.ac.in', 'name with space@iiitl.ac.in',
-    `${'a'.repeat(65)}@iiitl.ac.in`, `${'a'.repeat(250)}@iiitl.ac.in`];
-  for (const [index, email] of invalidEmails.entries()) {
-    if (index === 10) advance(60_001);
-    assert.equal((await request('/api/auth/student/login', 'POST', { email })).status, 400, String(email));
+test('anonymous, forged and former student cookies cannot read or resolve complaints', async t => {
+  const { request } = await setup(t);
+  await request('/complaints', 'POST', { description: 'Broken fan', location: 'Hall' });
+  for (const cookie of ['', 'campustriage_admin=forged', 'campustriage_session=old-student-cookie']) {
+    assert.equal((await request('/complaints', 'GET', undefined, cookie)).status, 401);
+    assert.equal((await request('/api/admin/dashboard', 'GET', undefined, cookie)).status, 401);
+    assert.equal((await request('/complaints/1/resolve', 'PATCH', {}, cookie)).status, 401);
+    assert.equal((await request('/api/auth/admin/me', 'GET', undefined, cookie)).status, 401);
   }
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM students').get().n, 0);
 });
-
-test('student login is limited to ten attempts per IP per minute', async t => {
-  const { request, advance } = await setup(t);
-  for (let i = 0; i < 10; i++) assert.equal((await request('/api/auth/student/login', 'POST', { email: 'not-an-email' })).status, 400);
-  const limited = await request('/api/auth/student/login', 'POST', { email: 'next@iiitl.ac.in' });
-  assert.equal(limited.status, 429); assert.equal(limited.headers.get('retry-after'), '60');
-  assert.match(limited.body.error, /Too many login attempts/);
-  advance(60_001);
-  assert.equal((await request('/api/auth/student/login', 'POST', { email: 'next@iiitl.ac.in' })).status, 200);
+test('admin session is opaque, HttpOnly, expires and is revoked server-side on logout', async t => {
+  const { db, request, login, advance } = await setup(t);
+  const admin = await login(); assert.equal(admin.status, 200);
+  assert.match(admin.setCookie, /HttpOnly/); assert.match(admin.setCookie, /SameSite=Strict/);
+  assert.equal((await request('/api/auth/admin/me', 'GET', undefined, admin.cookie)).body.admin.username, 'admin');
+  assert.equal(db.prepare('SELECT token_hash FROM admin_sessions').get().token_hash.includes(admin.cookie.split('=')[1]), false);
+  const logout = await request('/api/auth/admin/logout', 'POST', {}, admin.cookie);
+  assert.match(logout.setCookie, /Max-Age=0/);
+  assert.equal((await request('/complaints', 'GET', undefined, admin.cookie)).status, 401);
+  const next = await login(); advance(12 * 60 * 60 * 1000);
+  assert.equal((await request('/complaints', 'GET', undefined, next.cookie)).status, 401);
 });
-
-test('complaints require a session and keep student email out of analyzer and queue', async t => {
-  let analyzed;
-  const { db, request } = await setup(t, { withStudent: false, analyzer: async description => {
-    analyzed = description;
-    return { category: 'general', summary: description, possibleSafetyRisk: false, riskEvidence: null, needsReview: false };
-  } });
-  const complaint = { description: 'Broken fan', location: 'Hall' };
-  assert.equal((await request('/complaints', 'POST', complaint)).status, 401);
-  const login = await request('/api/auth/student/login', 'POST', { email: 'private@iiitl.ac.in' });
-  assert.equal(login.status, 200);
-  const created = await request('/complaints', 'POST', complaint, login.cookie);
-  assert.equal(created.status, 201); assert.equal(analyzed, complaint.description);
-  assert.equal(JSON.stringify(created.body).includes('private@iiitl.ac.in'), false);
-  assert.equal(db.prepare('SELECT student_id FROM complaints').get().student_id, db.prepare('SELECT id FROM students WHERE email = ?').get('private@iiitl.ac.in').id);
-  const queue = await request('/complaints'); assert.equal(JSON.stringify(queue.body).includes('private@iiitl.ac.in'), false);
-  const loggedOut = await request('/api/auth/student/logout', 'POST', {}, login.cookie);
-  assert.equal((await request('/api/auth/student/me', 'GET', undefined, loggedOut.cookie)).status, 401);
-  assert.equal((await request('/complaints', 'POST', complaint, loggedOut.cookie)).status, 401);
+test('admin credentials are required, invalid logins are limited, and cross-origin mutations are rejected', async t => {
+  const { request, login, advance } = await setup(t);
+  for (let i = 0; i < 10; i++) assert.equal((await request('/api/auth/admin/login', 'POST', { username: 'admin', password: 'wrong' })).status, 401);
+  assert.equal((await login()).status, 429); advance(60001);
+  const admin = await login(); assert.equal(admin.status, 200);
+  assert.equal((await request('/complaints/1/resolve', 'PATCH', {}, admin.cookie, { Origin: 'https://attacker.invalid' })).status, 403);
+  assert.equal((await request('/api/auth/admin/logout', 'POST', {}, admin.cookie, { Origin: 'https://attacker.invalid' })).status, 403);
 });
-
-test('migration preserves existing database data and removes obsolete OTP storage', async t => {
-  const directory = mkdtempSync(path.join(tmpdir(), 'campustriage-email-login-migration-'));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const filename = path.join(directory, 'legacy.sqlite');
-  const first = openDatabase(filename);
-  first.exec('CREATE TABLE otp_codes (email TEXT, code_hash TEXT)');
-  first.prepare('INSERT INTO students (email, created_at) VALUES (?, ?)').run('legacy@iiitl.ac.in', '2026-11-23T12:00:00.000Z');
-  first.close();
-  const migrated = openDatabase(filename);
-  try {
-    assert.equal(migrated.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='otp_codes'").get(), undefined);
-    assert.equal(migrated.prepare('SELECT email FROM students').get().email, 'legacy@iiitl.ac.in');
-    assert.ok(migrated.prepare('PRAGMA table_info(complaints)').all().some(column => column.name === 'student_id'));
-  } finally { migrated.close(); }
+test('admin access fails closed when credentials are missing', async t => {
+  const { login, request } = await setup(t, { adminUsername: '', adminPasswordHash: '' });
+  assert.equal((await login()).status, 503); assert.equal((await request('/complaints')).status, 401);
+});
+test('all obsolete student authentication endpoints are absent', async t => {
+  const { request } = await setup(t);
+  for (const [route, method] of [['login','POST'],['signup','POST'],['me','GET'],['logout','POST'],['request-otp','POST'],['verify-otp','POST']]) {
+    assert.equal((await request('/api/auth/student/' + route, method)).status, 404);
+  }
 });

@@ -1,21 +1,101 @@
 {
-  "command": "npm run verify:live",
-  "exitCode": 1,
-  "configurationFile": "server/.env",
-  "configurationFilePresent": false,
-  "diagnostics": [
-    "server/.env not found. Continuing without it.",
-    "Live AI UNVERIFIED. Add OPENAI_API_KEY and OPENAI_MODEL to server/.env."
+  "checkedAt": "2026-11-29T20:38:26.341Z",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "configured": true,
+  "liveAI": true,
+  "applicationRecordsAdded": 0,
+  "tests": [
+    {
+      "description": "wifi garden me khula taar hai",
+      "passed": true,
+      "analysis": {
+        "category": "Electrical",
+        "summary": "Exposed wire in the garden area near Wi-Fi infrastructure.",
+        "severity": 8,
+        "urgency": 9,
+        "impact": 5,
+        "priorityReason": "Exposed live wires pose an immediate electrical shock or hazard to anyone in the garden.",
+        "possibleSafetyRisk": true,
+        "riskEvidence": "khula taar",
+        "needsReview": true
+      }
+    },
+    {
+      "description": "washing machine pipe damaged water all over 3rd floor",
+      "passed": true,
+      "analysis": {
+        "category": "Plumbing",
+        "summary": "Washing machine pipe is damaged, causing water to flood the entire 3rd floor.",
+        "severity": 7,
+        "urgency": 9,
+        "impact": 7,
+        "priorityReason": "Active flooding on the 3rd floor from a damaged pipe risks water damage to the building structure and slip hazards.",
+        "possibleSafetyRisk": true,
+        "riskEvidence": "water all over 3rd floor",
+        "needsReview": true
+      }
+    },
+    {
+      "description": "water is filled, pipes are leaking",
+      "passed": true,
+      "analysis": {
+        "category": "Plumbing",
+        "summary": "Water accumulation and pipe leaks reported.",
+        "severity": 6,
+        "urgency": 7,
+        "impact": 5,
+        "priorityReason": "Active water leaks and accumulation can cause property damage and slip hazards, requiring prompt plumbing attention.",
+        "possibleSafetyRisk": true,
+        "riskEvidence": "water is filled, pipes are leaking",
+        "needsReview": true
+      }
+    },
+    {
+      "description": "classroom fan is not working",
+      "passed": true,
+      "analysis": {
+        "category": "Electrical / HVAC",
+        "summary": "Classroom ceiling fan is inoperative.",
+        "severity": 2,
+        "urgency": 3,
+        "impact": 3,
+        "priorityReason": "A non-working classroom fan causes discomfort and minor disruption to learning but poses no immediate safety hazard.",
+        "possibleSafetyRisk": false,
+        "riskEvidence": null,
+        "needsReview": false
+      }
+    },
+    {
+      "description": "there is smoke coming from the electrical panel",
+      "passed": true,
+      "analysis": {
+        "category": "Electrical",
+        "summary": "Smoke coming from the electrical panel.",
+        "severity": 10,
+        "urgency": 10,
+        "impact": 9,
+        "priorityReason": "Smoke from an electrical panel indicates an active electrical fire or severe hazard requiring immediate emergency intervention.",
+        "possibleSafetyRisk": true,
+        "riskEvidence": "smoke coming from the electrical panel",
+        "needsReview": true
+      }
+    },
+    {
+      "description": "बगीचे के पास बिजली का तार खुला है।",
+      "passed": true,
+      "analysis": {
+        "category": "Electrical",
+        "summary": "An electrical wire is exposed near the garden.",
+        "severity": 8,
+        "urgency": 9,
+        "impact": 7,
+        "priorityReason": "Exposed electrical wires present a severe hazard of electric shock or fire, requiring urgent immediate attention.",
+        "possibleSafetyRisk": true,
+        "riskEvidence": "बिजली का तार खुला है",
+        "needsReview": true
+      }
+    }
   ],
-  "liveAI": "unverified",
-  "liveChecksPassed": [],
-  "blockedChecks": [
-    "Real provider request",
-    "Student form submission using real AI",
-    "Live summary, quoted evidence and rank-reason dashboard verification"
-  ],
-  "reason": "Neither OPENAI_API_KEY nor OPENAI_MODEL is configured; no real provider request was made.",
-  "demoMode": "mock",
-  "mockBrowserChecksPassed": 12,
-  "note": "Mock/stubbed browser checks are independent simulation evidence, not live AI verification."
+  "meaningfulScoreDifferences": true
 }

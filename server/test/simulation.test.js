@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { simulate } = require('../scripts/simulate');
+const { simulate } = require('./fixtures/simulate');
 test('fictional FIFO comparison and exact 48-hour promotion are reproducible', async () => {
   const results = await simulate();
   assert.deepEqual(results.fifo, [1, 2, 3]);

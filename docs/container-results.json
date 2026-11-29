@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-11-29T20:54:04.466Z",
+  "image": "campustriage:gemini-review",
+  "imageId": "sha256:5b8dfc5f71436d3cb11839723ba8d2622815fc7b46bf118f0b3fbf70c658db1b",
+  "built": true,
+  "healthCheck": true,
+  "productionHttpsEnforced": true,
+  "secureAdminCookie": true,
+  "unauthenticatedAdminBlocked": true,
+  "complaintAndAdminSessionPersistedAfterRestart": true,
+  "secretsExcludedFromImage": true,
+  "realGeminiCalls": 0,
+  "applicationDatabaseTouched": false,
+  "isolatedTestVolumeRemoved": true
+}
